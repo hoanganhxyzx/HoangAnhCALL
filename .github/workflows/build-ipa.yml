@@ -1,0 +1,50 @@
+name: Build HoangAnhCALL IPA (unsigned)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Build app for device (no signing)
+        run: |
+          set -e
+          xcodebuild \
+            -project HoangAnhCALL.xcodeproj \
+            -target HoangAnhCALL \
+            -configuration Release \
+            -sdk iphoneos \
+            CONFIGURATION_BUILD_DIR="$PWD/build/Release-iphoneos" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package unsigned .ipa
+        run: |
+          set -e
+          rm -rf ipa
+          mkdir -p ipa/Payload
+          cp -R build/Release-iphoneos/HoangAnhCALL.app ipa/Payload/
+          cd ipa
+          zip -qry ../HoangAnhCALL-unsigned.ipa Payload
+          cd ..
+          ls -lh HoangAnhCALL-unsigned.ipa
+          unzip -l HoangAnhCALL-unsigned.ipa | head -20
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HoangAnhCALL-unsigned-ipa
+          path: HoangAnhCALL-unsigned.ipa
+          if-no-files-found: error
